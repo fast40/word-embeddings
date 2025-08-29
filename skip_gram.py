@@ -17,7 +17,7 @@ with open('input.txt', 'r') as file:
 stoi = { word: i for i, word in enumerate(vocab) }
 itos = { i: word for i, word in enumerate(vocab) }
 
-words = torch.tensor([stoi[word] for word in words], dtype=torch.int)  # 200k words
+words = torch.tensor([stoi[word] for word in words])  # 200k words
 
 
 class Model(nn.Module):
@@ -46,16 +46,19 @@ m = Model()
 m.to(device)
 
 
-offset = 5  # inclusive and 1= 1 word around
-batch_size = 10000  # actual num of examples is batch_size * offset * 2
+offset = 3  # inclusive and 1= 1 word around
+batch_size = 19000  # actual num of examples is batch_size * offset * 2
 optimizer = optim.Adam(m.parameters(), lr=1e-1)
 
 
 for i in range(10000):
-    train_x = torch.randint(offset, len(vocab) - offset, (batch_size, 1))
-    tensor_offset = torch.cat([torch.arange(offset) - offset, torch.arange(offset) + 1])#
+    train_x = torch.randint(offset, len(words) - offset, (batch_size, 1))
+    tensor_offset = torch.cat([torch.arange(offset) - offset, torch.arange(offset) + 1])
     train_y = (train_x + tensor_offset).flatten()
     train_x = train_x.flatten().repeat_interleave(offset * 2, dim=0)
+
+    train_x = words[train_x]
+    train_y = words[train_y]
 
     train_x = train_x.to(device)
     train_y = train_y.to(device)
@@ -70,6 +73,6 @@ for i in range(10000):
 
     e = m(torch.tensor([stoi['car'], stoi['cat']], device=device))
     similarity2 = torch.dot(e[0], e[1]) / (torch.norm(e[0]) * torch.norm(e[1]))
-    print(f'sim: {similarity1.item(): .3f}, dif: {similarity2.item(): .3f}')
+    # print(f'sim: {similarity1.item(): .3f}, dif: {similarity2.item(): .3f}')
 
-    # print(loss.item())
+    print(loss.item())
